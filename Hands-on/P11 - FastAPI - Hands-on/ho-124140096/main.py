@@ -1,7 +1,15 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware 
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="API KRS")
+
+app.add_middleware(                                         
+    CORSMiddleware,                                          
+    allow_origins=["http://localhost:3000"],                 
+    allow_methods=["*"],                                     
+    allow_headers=["*"],                                     
+) 
 
 DATA: list[dict] = [
     {"id":1, "kode": "IF25-22014", "nama": "Pengembangan Aplikasi Web", "sks": 3},
@@ -70,4 +78,3 @@ def hapus(kode: str):
             return
     raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
 
-# TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
