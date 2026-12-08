@@ -1,6 +1,28 @@
-:root { --utama: hsl(252, 60%, 40%); }   /* ganti dengan warna dari NIM kalian (P3) */
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; padding: 24px; font-family: sans-serif; line-height: 1.6; }
-button { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--utama); background: white; cursor: pointer; }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
-[role="alert"] { color: #8C1515; }
+:root {
+  --utama: hsl(36, 60%, 40%);
+} /* 36A dengan A = 6 → 366 di luar 0–360, dipakai 36 (oranye) */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 24px;
+  font-family: sans-serif;
+  line-height: 1.6;
+}
+button {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--utama);
+  background: white;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+[role="alert"] {
+  color: #8c1515;
+}
