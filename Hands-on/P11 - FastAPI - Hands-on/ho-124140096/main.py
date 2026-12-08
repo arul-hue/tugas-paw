@@ -15,6 +15,16 @@ def beranda():
     return {"pesan": "API KRS berjalan"}
 
 # TODO 1: GET /matkul dengan query sks (opsional) dan batas (bawaan 5 + A)
+BATAS_BAWAAN = 11
+
+@app.get("/")
+def beranda():
+    return {"pesan": "API KRS berjalan"}
+
+@app.get("/matkul")
+def daftar(sks: int | None = None, batas: int = BATAS_BAWAAN):
+    hasil = [m for m in DATA if sks is None or m["sks"] == sks]
+    return hasil[:batas]
 # TODO 2: GET /matkul/{kode}, 404 bila tidak ada
 # TODO 3: model MatkulIn dan POST /matkul (201, 409 bila kode sudah ada)
 # TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
