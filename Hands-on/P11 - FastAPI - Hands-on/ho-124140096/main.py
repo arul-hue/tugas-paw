@@ -50,5 +50,24 @@ def tambah(m: MatkulIn):
     baru = {"id": max((x["id"] for x in DATA), default=0) + 1, **m.model_dump()}
     DATA.append(baru)
     return baru
-# TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
+
+# TODO 4 selesai: ubah seluruh matkul, 404 bila kode tidak ada
+@app.put("/matkul/{kode}", response_model=MatkulOut)
+def ubah(kode: str, m: MatkulIn):
+    for i, x in enumerate(DATA):
+        if x["kode"] == kode:
+            DATA[i] = {"id": x["id"], **m.model_dump()}
+            return DATA[i]
+    raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
+
+
+# TODO 4 selesai: hapus matkul, 204, 404 bila kode tidak ada
+@app.delete("/matkul/{kode}", status_code=204)
+def hapus(kode: str):
+    for i, x in enumerate(DATA):
+        if x["kode"] == kode:
+            DATA.pop(i)
+            return
+    raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
+
 # TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
