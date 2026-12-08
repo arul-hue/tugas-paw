@@ -20,6 +20,9 @@ export default function Krs() {
   // --- pesan untuk pengguna ---
   const [pesanSukses, setPesanSukses] = useState("");
   const [pesanUmum, setPesanUmum] = useState("");
+  const [pesanKode, setPesanKode] = useState("");
+  const [pesanNama, setPesanNama] = useState("");
+  const [pesanSks, setPesanSks] = useState("");
 
   // Ambil daftar dari API (GET /matkul)
   async function muatDaftar() {
@@ -43,10 +46,18 @@ export default function Krs() {
   }, []);
 
   // Kirim data baru (POST /matkul)
-  async function kirim(e) {
-    e.preventDefault();
+  function bersihkanPesan() {
     setPesanSukses("");
     setPesanUmum("");
+    setPesanKode("");
+    setPesanNama("");
+    setPesanSks("");
+  }
+
+  // Kirim data baru (POST /matkul) lalu tangani 201, 409, dan 422
+  async function kirim(e) {
+    e.preventDefault();
+    bersihkanPesan();
     setSedangKirim(true);
     try {
       const res = await fetch(`${API}/matkul`, {
@@ -55,8 +66,27 @@ export default function Krs() {
         body: JSON.stringify({ kode, nama, sks: Number(sks) }),
       });
 
+      if (res.status === 422) {
+        // FastAPI mengirim detail: array berisi loc dan msg
+        const { detail } = await res.json();
+        for (const d of detail) {
+          const kolom = d.loc[d.loc.length - 1];
+          if (kolom === "kode") setPesanKode(d.msg);
+          else if (kolom === "nama") setPesanNama(d.msg);
+          else if (kolom === "sks") setPesanSks(d.msg);
+          else setPesanUmum(d.msg);
+        }
+        return;
+      }
+
+      if (res.status === 409) {
+        const { detail } = await res.json();
+        setPesanKode(detail);
+        return;
+      }
+
       if (!res.ok) {
-        setPesanUmum(`Gagal menyimpan (kode ${res.status}).`);
+        setPesanUmum("Gagal menyimpan. Coba lagi.");
         return;
       }
 
@@ -128,6 +158,7 @@ export default function Krs() {
               onChange={(e) => setKode(e.target.value)}
               style={isian}
             />
+            {pesanKode && <Pesan>{pesanKode}</Pesan>}
           </div>
 
           <div style={{ marginBottom: 12 }}>
@@ -139,6 +170,7 @@ export default function Krs() {
               onChange={(e) => setNama(e.target.value)}
               style={isian}
             />
+            {pesanNama && <Pesan>{pesanNama}</Pesan>}
           </div>
 
           <div style={{ marginBottom: 12 }}>
@@ -151,6 +183,7 @@ export default function Krs() {
               onChange={(e) => setSks(e.target.value)}
               style={isian}
             />
+            {pesanSks && <Pesan>{pesanSks}</Pesan>}
           </div>
 
           <button type="submit" disabled={sedangKirim}>
@@ -170,6 +203,14 @@ export default function Krs() {
         </form>
       </section>
     </main>
+  );
+}
+
+function Pesan({ children }) {
+  return (
+    <p role="alert" style={{ color: "crimson", fontSize: 14, marginTop: 4 }}>
+      {children}
+    </p>
   );
 }
 
