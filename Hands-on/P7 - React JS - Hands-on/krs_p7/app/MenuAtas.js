@@ -20,6 +20,7 @@ export default function MenuAtas() {
     >
       <Link href="/">Beranda</Link>
       <Link href="/krs">KRS</Link>
+      <Link href="/ringkas">Ringkas AI</Link>
       <span style={{ marginLeft: "auto" }}>
         <strong>Total: {total} SKS</strong>
       </span>
