@@ -1,18 +1,18 @@
 // Halaman detail mata kuliah. Folder [kode] membuat URL dinamis:
 // /matkul/IF25-22014 → kode = "IF25-22014"
+// Datanya sekarang diambil dari API FastAPI P11, bukan dari /matkul.json.
 import Link from "next/link";
+
+const API = "http://localhost:8000";
 
 export default async function DetailMatkul({ params }) {
   // Next.js 16: params berupa Promise, jadi harus di-await
   const { kode } = await params;
 
-  const res = await fetch("http://localhost:3002/matkul.json", {
-    cache: "no-store",
-  });
-  const semua = await res.json();
-  const matkul = semua.find((m) => m.kode === kode);
+  const res = await fetch(`${API}/matkul/${kode}`, { cache: "no-store" });
 
-  if (!matkul) {
+  // API membalas 404 bila kode tidak ada
+  if (!res.ok) {
     return (
       <main>
         <h1>Mata kuliah tidak ditemukan</h1>
@@ -21,6 +21,8 @@ export default async function DetailMatkul({ params }) {
       </main>
     );
   }
+
+  const matkul = await res.json();
 
   return (
     <main>

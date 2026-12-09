@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import KartuMatkul from "../components/KartuMatkul";
 import { useKrs } from "./KrsProvider";
 
+const API = "http://localhost:8000";
 const JUMLAH_KARTU = 3;
 const BATAS_SKS = 29;
 
@@ -21,7 +22,7 @@ export default function Beranda() {
 
     async function muat() {
       try {
-        const res = await fetch("/matkul.json");
+        const res = await fetch(`${API}/matkul`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (!batal) setData(json);
