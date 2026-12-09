@@ -63,7 +63,10 @@ export default function Krs() {
       const res = await fetch(`${API}/matkul`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kode, nama, sks: Number(sks) }),
+        headers: {
+          "Content-Type": "application/json",
+          "X-Kunci": "rahasia-124140096",
+        },
       });
 
       if (res.status === 422) {

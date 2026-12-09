@@ -16,7 +16,10 @@ app = FastAPI(title="API KRS")
 # "blocked by CORS policy: No 'Access-Control-Allow-Origin' header".
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:3000"
+                   "http://localhost:3001",
+                    "http://localhost:3002",
+                ],
     allow_methods=["*"],
     # Header X-Kunci dibutuhkan endpoint POST/PUT/DELETE,
     # jadi harus ikut diizinkan saat preflight.
