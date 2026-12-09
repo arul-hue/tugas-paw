@@ -1,8 +1,3 @@
--- ============================================================
--- Pengayaan P13: tabel umpan_balik
--- NIM 124140096 · Database: krs_124140096
--- ============================================================
-
 CREATE TABLE IF NOT EXISTS umpan_balik (
   id          SERIAL PRIMARY KEY,
   berguna     BOOLEAN NOT NULL,
