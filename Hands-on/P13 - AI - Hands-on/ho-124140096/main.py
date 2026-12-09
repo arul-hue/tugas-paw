@@ -7,11 +7,14 @@ keluarannya dengan Pydantic; bila tidak valid, balas 502.
 
 import json
 import os
+import time
+from collections import defaultdict
 from typing import Literal
 
 import httpx
+import psycopg
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError
 
@@ -46,6 +49,42 @@ class TeksIn(BaseModel):
     """Masukan: teks pengumuman yang akan diringkas."""
 
     teks: str = Field(min_length=50, max_length=PANJANG_MAKS)
+
+
+class UmpanBalikIn(BaseModel):
+    """Masukan untuk Pengayaan: apakah ringkasan berguna atau tidak."""
+
+    berguna: bool
+    kategori: Literal["akademik", "kegiatan", "beasiswa", "umum"] | None = None
+    catatan: str | None = Field(default=None, max_length=500)
+
+
+# ---------------- Pengayaan: pembatas 5 permintaan per menit per IP ----------------
+BATAS_PER_MENIT = 5
+
+# Menyimpan waktu permintaan terakhir untuk setiap IP.
+# Cukup untuk satu proses uvicorn; di produksi dipakai Redis.
+_jejak_ip: dict[str, list[float]] = defaultdict(list)
+
+
+def batasi_permintaan(request: Request):
+    """Dependency pembatas: menolak dengan 429 bila lebih dari 5 kali per menit."""
+    ip = request.client.host if request.client else "tak-dikenal"
+    sekarang = time.monotonic()
+
+    # Buang catatan yang lebih tua dari 60 detik
+    jejak = [t for t in _jejak_ip[ip] if sekarang - t < 60]
+    _jejak_ip[ip] = jejak
+
+    if len(jejak) >= BATAS_PER_MENIT:
+        sisa = int(60 - (sekarang - jejak[0])) + 1
+        raise HTTPException(
+            status_code=429,
+            detail=f"Terlalu banyak permintaan. Coba lagi dalam {sisa} detik.",
+            headers={"Retry-After": str(sisa)},
+        )
+
+    jejak.append(sekarang)
 
 
 class Ringkasan(BaseModel):
@@ -92,7 +131,7 @@ async def tanya_llm(sistem: str, isi: str) -> str:
     }
 
     try:
-        async with httpx.AsyncClient(timeout=30.0) as klien:
+        async with httpx.AsyncClient(timeout=90.0) as klien:
             res = await klien.post(
                 f"{BASE_URL}/chat/completions", json=muatan, headers=tajuk
             )
@@ -124,7 +163,12 @@ def ambil_json(teks: str) -> str:
     return teks[awal : akhir + 1]
 
 
-@app.post("/ringkas", response_model=Ringkasan, tags=["Ringkas"])
+@app.post(
+    "/ringkas",
+    response_model=Ringkasan,
+    tags=["Ringkas"],
+    dependencies=[Depends(batasi_permintaan)],
+)
 async def ringkas(data: TeksIn):
     """Meringkas pengumuman menjadi poin-poin terstruktur."""
     if MODE == "tiruan":
@@ -158,6 +202,44 @@ async def ringkas(data: TeksIn):
             status_code=502,
             detail="Keluaran model tidak sesuai bentuk Ringkasan",
         )
+
+
+@app.post("/umpan-balik", status_code=201, tags=["Umpan balik"])
+def umpan_balik(data: UmpanBalikIn):
+    """Menyimpan umpan balik pengguna ke tabel umpan_balik di PostgreSQL.
+
+    Memakai psycopg langsung (bukan SQLAlchemy) karena berkas ini berdiri
+    sendiri; DATABASE_URL dibaca dari .env yang sama.
+    """
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        raise HTTPException(
+            status_code=503,
+            detail="DATABASE_URL belum diisi di .env",
+        )
+
+    # psycopg memakai alamat tanpa awalan dialek SQLAlchemy
+    dsn = url.replace("postgresql+psycopg://", "postgresql://")
+
+    try:
+        with psycopg.connect(dsn) as koneksi:
+            with koneksi.cursor() as kursor:
+                kursor.execute(
+                    """
+                    INSERT INTO umpan_balik (berguna, kategori, catatan)
+                    VALUES (%s, %s, %s)
+                    RETURNING id, dibuat_pada
+                    """,
+                    (data.berguna, data.kategori, data.catatan),
+                )
+                baris = kursor.fetchone()
+    except psycopg.Error as galat:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Gagal menyimpan umpan balik: {galat.__class__.__name__}",
+        )
+
+    return {"id": baris[0], "dibuat_pada": baris[1], "berguna": data.berguna}
 
 
 @app.get("/", tags=["Beranda"])
