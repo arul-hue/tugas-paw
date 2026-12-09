@@ -1,27 +1,21 @@
 "use client";
 
-// TODO 2: tombol Ambil mata kuliah, total SKS di atas, batas 20 + B SKS
-// TODO 3: ganti array tetap dengan data dari /matkul.json (useEffect, memuat, gagal)
 // A = 6 → 3 + (A mod 3) = 3 kartu · B = 9 → batas 20 + 9 = 29 SKS
 import { useEffect, useState } from "react";
 import KartuMatkul from "../components/KartuMatkul";
+import { useKrs } from "./KrsProvider";
 
-const JUMLAH_KARTU = 3; // 3 + (A mod 3)
-const BATAS_SKS = 29; // 20 + B
+const JUMLAH_KARTU = 3;
+const BATAS_SKS = 29;
 
 export default function Beranda() {
-  // --- data dari server ---
   const [data, setData] = useState([]);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState("");
 
-  // --- mata kuliah yang sudah diambil ---
-  const [diambil, setDiambil] = useState([]);
+  // total dan aksi ambil berasal dari Context, bukan state lokal
+  const { diambil, kirim, total } = useKrs();
 
-  // hitung total SKS setiap render (data sedikit, jadi belum perlu useMemo)
-  const total = diambil.reduce((a, m) => a + m.sks, 0);
-
-  // TODO 3: ambil data dari /matkul.json lewat useEffect
   useEffect(() => {
     let batal = false;
 
@@ -40,13 +34,12 @@ export default function Beranda() {
 
     muat();
     return () => {
-      batal = true; // jangan setState kalau komponen sudah dilepas
+      batal = true;
     };
   }, []);
 
-  // TODO 2: tambahkan kartu ke daftar ambil
   function ambil(m) {
-    setDiambil([...diambil, m]);
+    kirim({ type: "ambil", matkul: m });
   }
 
   return (
@@ -54,7 +47,8 @@ export default function Beranda() {
       <h1>Mata kuliah</h1>
 
       <p>
-        <strong>Total: {total} SKS</strong> (batas {BATAS_SKS} SKS)
+        <strong>Total: {total} SKS</strong> (batas {BATAS_SKS} SKS) ·{" "}
+        {diambil.length} mata kuliah diambil
       </p>
 
       {total > BATAS_SKS && <p role="alert">Batas SKS tercapai</p>}
@@ -66,11 +60,12 @@ export default function Beranda() {
       {!memuat &&
         !galat &&
         data.slice(0, JUMLAH_KARTU).map((m) => (
-          <div key={m.kode}>
+          <div key={m.kode} style={{ marginBottom: 16 }}>
             <KartuMatkul kode={m.kode} nama={m.nama} sks={m.sks} />
             <button
               onClick={() => ambil(m)}
               disabled={total + m.sks > BATAS_SKS}
+              style={{ marginTop: 8 }}
             >
               Ambil mata kuliah
             </button>
